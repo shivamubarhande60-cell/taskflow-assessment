@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'taskflow_token';
+export const SESSION_EXPIRED_EVENT = 'taskflow:session-expired';
 
 export function getStoredToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -45,6 +46,13 @@ export async function apiRequest(path, options = {}) {
     data = await response.json();
   } catch {
     data = null;
+  }
+
+  // A 401 on a normal request means the saved token expired or was revoked.
+  // Tell the auth context so it can send the user back to the login page.
+  if (response.status === 401 && token && !path.startsWith('/auth/')) {
+    setStoredToken(null);
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
   }
 
   if (!response.ok) {

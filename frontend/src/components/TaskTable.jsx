@@ -19,7 +19,7 @@ export default function TaskTable({
 
   return (
     <div className="table-wrap">
-      <table className="data-table">
+      <table className="data-table data-table-stack">
         <thead>
           <tr>
             <th>Task</th>
@@ -38,20 +38,20 @@ export default function TaskTable({
 
             return (
               <tr key={task.id}>
-                <td>
+                <td data-label="Task">
                   <div className="task-title-cell">{task.title}</div>
                   {showDescription && task.description && (
                     <div className="task-desc-preview">{task.description}</div>
                   )}
                 </td>
                 {showProject && (
-                  <td>
+                  <td data-label="Project">
                     <Link to={`/projects/${task.project_id}`}>
                       {task.project_name}
                     </Link>
                   </td>
                 )}
-                <td>
+                <td data-label="Assignee">
                   {task.assignee_name ? (
                     <span className="user-inline">
                       <Avatar name={task.assignee_name} size="sm" />
@@ -61,11 +61,13 @@ export default function TaskTable({
                     <span style={{ color: 'var(--ink-muted)' }}>Unassigned</span>
                   )}
                 </td>
-                <td>
+                <td data-label="Priority">
                   <StatusBadge value={task.priority} />
                 </td>
-                <td className="tabular-nums">{task.due_date || '—'}</td>
-                <td>
+                <td className="tabular-nums nowrap" data-label="Due date">
+                  {task.due_date || '—'}
+                </td>
+                <td data-label="Status">
                   {canUpdateStatus && onStatusChange ? (
                     <select
                       className="select inline-status-select"
@@ -82,7 +84,7 @@ export default function TaskTable({
                   )}
                 </td>
                 {isPrivileged && (onEdit || onDelete) && (
-                  <td>
+                  <td data-label="Actions">
                     <div className="table-actions">
                       {onEdit && (
                         <Button size="sm" onClick={() => onEdit(task)}>

@@ -67,12 +67,8 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="page-actions">
-          <Link to="/projects" className="btn">
-            View projects
-          </Link>
-          <Link to="/tasks" className="btn btn-primary">
-            View all tasks
-          </Link>
+          <Link to="/projects" className="btn">View projects</Link>
+          <Link to="/tasks" className="btn btn-primary">View all tasks</Link>
         </div>
       </div>
 

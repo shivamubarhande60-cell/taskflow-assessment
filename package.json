@@ -11,5 +11,8 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "test": "npm --prefix backend test",
     "build": "npm --prefix frontend run build"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }

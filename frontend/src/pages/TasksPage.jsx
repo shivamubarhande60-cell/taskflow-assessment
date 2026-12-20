@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import useDebouncedValue from '../hooks/useDebouncedValue';
 import { Card, CardHeader } from '../components/Card';
 import FilterBar from '../components/FilterBar';
 import TaskTable from '../components/TaskTable';
@@ -44,7 +45,8 @@ export default function TasksPage() {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
 
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const search = useDebouncedValue(searchInput);
   const [status, setStatus] = useState('');
   const [priority, setPriority] = useState('');
   const [projectId, setProjectId] = useState('');
@@ -61,7 +63,11 @@ export default function TasksPage() {
       .catch(() => {});
   }, []);
 
+  // Only the most recent request is allowed to update the screen.
+  const latestRequest = useRef(0);
+
   async function fetchTasks() {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     setError('');
     try {
@@ -77,12 +83,14 @@ export default function TasksPage() {
       if (projectId) params.set('projectId', projectId);
 
       const res = await apiRequest(`/tasks?${params.toString()}`);
+      if (requestId !== latestRequest.current) return;
       setTasks(res.tasks);
       setPagination(res.pagination);
     } catch (err) {
+      if (requestId !== latestRequest.current) return;
       setError(err.message || 'Failed to load tasks.');
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
   }
 
@@ -168,9 +176,9 @@ export default function TasksPage() {
       <Card>
         <CardHeader>
           <FilterBar
-            search={search}
+            search={searchInput}
             onSearchChange={(val) => {
-              setSearch(val);
+              setSearchInput(val);
               setPage(1);
             }}
             searchPlaceholder="Search tasks by title or description..."

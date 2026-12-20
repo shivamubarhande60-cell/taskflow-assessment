@@ -7,7 +7,9 @@ const {
   isOneOf,
   isValidDateString,
   parsePositiveInt,
+  likePattern,
 } = require('../utils/validate');
+const { canManageTasks } = require('../utils/access');
 
 const router = express.Router();
 const VALID_STATUSES = ['open', 'in_progress', 'completed'];
@@ -22,6 +24,32 @@ const SORT_COLUMNS = {
 };
 
 router.use(requireAuth);
+
+// One task with project, assignee and creator names, or undefined if missing.
+function findTaskDetail(db, taskId) {
+  return db
+    .prepare(
+      `SELECT
+         t.*,
+         p.name AS project_name,
+         assignee.name AS assignee_name,
+         assignee.email AS assignee_email,
+         creator.name AS creator_name
+       FROM tasks t
+       JOIN projects p ON p.id = t.project_id
+       LEFT JOIN users assignee ON assignee.id = t.assignee_id
+       JOIN users creator ON creator.id = t.created_by
+       WHERE t.id = ?`
+    )
+    .get(taskId);
+}
+
+function addAssigneeToProject(db, projectId, userId) {
+  db.prepare('INSERT OR IGNORE INTO project_members (project_id, user_id) VALUES (?, ?)').run(
+    projectId,
+    userId
+  );
+}
 
 function canViewTask(db, user, task) {
   if (user.role === 'admin' || user.role === 'manager') return true;
@@ -67,8 +95,8 @@ router.get('/', (req, res, next) => {
     }
 
     if (typeof search === 'string' && search.trim()) {
-      conditions.push('(t.title LIKE ? OR t.description LIKE ?)');
-      const pattern = `%${search.trim()}%`;
+      conditions.push("(t.title LIKE ? ESCAPE '\\' OR t.description LIKE ? ESCAPE '\\')");
+      const pattern = likePattern(search);
       params.push(pattern, pattern);
     }
 
@@ -157,22 +185,7 @@ router.get('/:id', (req, res, next) => {
     }
 
     const db = req.app.locals.db || getDb();
-    const task = db
-      .prepare(
-        `
-        SELECT
-          t.*,
-          p.name AS project_name,
-          assignee.name AS assignee_name,
-          creator.name AS creator_name
-        FROM tasks t
-        JOIN projects p ON p.id = t.project_id
-        LEFT JOIN users assignee ON assignee.id = t.assignee_id
-        JOIN users creator ON creator.id = t.created_by
-        WHERE t.id = ?
-      `
-      )
-      .get(taskId);
+    const task = findTaskDetail(db, taskId);
 
     if (!task) {
       throw new HttpError(404, 'Task not found.');
@@ -239,9 +252,12 @@ router.post('/', requireRole('admin', 'manager'), (req, res, next) => {
     }
 
     const db = req.app.locals.db || getDb();
-    const project = db.prepare('SELECT id FROM projects WHERE id = ?').get(parsedProjectId);
+    const project = db.prepare('SELECT id, owner_id FROM projects WHERE id = ?').get(parsedProjectId);
     if (!project) {
       throw new HttpError(404, 'Selected project not found.');
+    }
+    if (!canManageTasks(db, req.user, project)) {
+      throw new HttpError(403, 'You can only add tasks to projects you own or belong to.');
     }
 
     if (parsedAssigneeId) {
@@ -249,11 +265,8 @@ router.post('/', requireRole('admin', 'manager'), (req, res, next) => {
       if (!assignee) {
         throw new HttpError(404, 'Selected assignee not found.');
       }
-      // Ensure assignee is also a member of the project.
-      db.prepare('INSERT OR IGNORE INTO project_members (project_id, user_id) VALUES (?, ?)').run(
-        parsedProjectId,
-        parsedAssigneeId
-      );
+      // An assignee has to be able to see the project, so make them a member.
+      addAssigneeToProject(db, parsedProjectId, parsedAssigneeId);
     }
 
     const result = db
@@ -274,22 +287,7 @@ router.post('/', requireRole('admin', 'manager'), (req, res, next) => {
         due_date || null
       );
 
-    const created = db
-      .prepare(
-        `
-        SELECT
-          t.*,
-          p.name AS project_name,
-          assignee.name AS assignee_name,
-          creator.name AS creator_name
-        FROM tasks t
-        JOIN projects p ON p.id = t.project_id
-        LEFT JOIN users assignee ON assignee.id = t.assignee_id
-        JOIN users creator ON creator.id = t.created_by
-        WHERE t.id = ?
-      `
-      )
-      .get(result.lastInsertRowid);
+    const created = findTaskDetail(db, result.lastInsertRowid);
 
     res.status(201).json({ task: created });
   } catch (err) {
@@ -313,7 +311,14 @@ router.patch('/:id', (req, res, next) => {
     const isPrivileged = req.user.role === 'admin' || req.user.role === 'manager';
     const body = req.body || {};
 
-    if (!isPrivileged) {
+    if (isPrivileged) {
+      const project = db
+        .prepare('SELECT id, owner_id FROM projects WHERE id = ?')
+        .get(existing.project_id);
+      if (!canManageTasks(db, req.user, project)) {
+        throw new HttpError(403, 'You can only edit tasks in projects you own or belong to.');
+      }
+    } else {
       if (existing.assignee_id !== req.user.id) {
         throw new HttpError(403, 'You can only update status on tasks assigned to you.');
       }
@@ -367,10 +372,7 @@ router.patch('/:id', (req, res, next) => {
       if (!assignee) {
         throw new HttpError(404, 'Selected assignee not found.');
       }
-      db.prepare('INSERT OR IGNORE INTO project_members (project_id, user_id) VALUES (?, ?)').run(
-        existing.project_id,
-        nextAssigneeId
-      );
+      addAssigneeToProject(db, existing.project_id, nextAssigneeId);
     }
 
     db.prepare(
@@ -389,22 +391,7 @@ router.patch('/:id', (req, res, next) => {
       taskId
     );
 
-    const updated = db
-      .prepare(
-        `
-        SELECT
-          t.*,
-          p.name AS project_name,
-          assignee.name AS assignee_name,
-          creator.name AS creator_name
-        FROM tasks t
-        JOIN projects p ON p.id = t.project_id
-        LEFT JOIN users assignee ON assignee.id = t.assignee_id
-        JOIN users creator ON creator.id = t.created_by
-        WHERE t.id = ?
-      `
-      )
-      .get(taskId);
+    const updated = findTaskDetail(db, taskId);
 
     res.json({ task: updated });
   } catch (err) {
@@ -420,9 +407,16 @@ router.delete('/:id', requireRole('admin', 'manager'), (req, res, next) => {
     }
 
     const db = req.app.locals.db || getDb();
-    const existing = db.prepare('SELECT id FROM tasks WHERE id = ?').get(taskId);
+    const existing = db.prepare('SELECT id, project_id FROM tasks WHERE id = ?').get(taskId);
     if (!existing) {
       throw new HttpError(404, 'Task not found.');
+    }
+
+    const project = db
+      .prepare('SELECT id, owner_id FROM projects WHERE id = ?')
+      .get(existing.project_id);
+    if (!canManageTasks(db, req.user, project)) {
+      throw new HttpError(403, 'You can only delete tasks in projects you own or belong to.');
     }
 
     db.prepare('DELETE FROM tasks WHERE id = ?').run(taskId);

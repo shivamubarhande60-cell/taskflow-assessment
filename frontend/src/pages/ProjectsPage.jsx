@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import useDebouncedValue from '../hooks/useDebouncedValue';
 import { Card, CardHeader, CardBody } from '../components/Card';
 import ProjectCard from '../components/ProjectCard';
 import FilterBar from '../components/FilterBar';
@@ -37,7 +38,8 @@ export default function ProjectsPage() {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
 
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const search = useDebouncedValue(searchInput);
   const [status, setStatus] = useState('');
   const [sort, setSort] = useState('updated_at');
   const [order, setOrder] = useState('desc');
@@ -45,7 +47,11 @@ export default function ProjectsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
 
+  // Only the most recent request is allowed to update the screen.
+  const latestRequest = useRef(0);
+
   async function fetchProjects() {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     setError('');
     try {
@@ -59,12 +65,14 @@ export default function ProjectsPage() {
       if (status) params.set('status', status);
 
       const res = await apiRequest(`/projects?${params.toString()}`);
+      if (requestId !== latestRequest.current) return;
       setProjects(res.projects);
       setPagination(res.pagination);
     } catch (err) {
+      if (requestId !== latestRequest.current) return;
       setError(err.message || 'Failed to load projects.');
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
   }
 
@@ -105,9 +113,9 @@ export default function ProjectsPage() {
       <Card>
         <CardHeader>
           <FilterBar
-            search={search}
+            search={searchInput}
             onSearchChange={(val) => {
-              setSearch(val);
+              setSearchInput(val);
               setPage(1);
             }}
             searchPlaceholder="Search projects by name or description..."

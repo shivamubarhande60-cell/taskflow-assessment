@@ -13,6 +13,10 @@ function notFoundHandler(req, res) {
 }
 
 function errorHandler(err, req, res, _next) {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Request body is not valid JSON.' });
+  }
+
   const status = err.statusCode || 500;
   if (status >= 500 && env.nodeEnv !== 'test') {
     console.error('[Server Error]', err);

@@ -2,7 +2,8 @@ const express = require('express');
 const { getDb } = require('../db/connection');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { HttpError } = require('../middleware/errorHandler');
-const { isNonEmptyString, isOneOf, parsePositiveInt } = require('../utils/validate');
+const { isNonEmptyString, isOneOf, parsePositiveInt, likePattern } = require('../utils/validate');
+const { canAccessProject, canManageProject } = require('../utils/access');
 
 const router = express.Router();
 const VALID_STATUSES = ['active', 'on_hold', 'completed', 'archived'];
@@ -15,18 +16,28 @@ const SORT_COLUMNS = {
 
 router.use(requireAuth);
 
-function canAccessProject(db, user, project) {
-  if (user.role === 'admin' || user.role === 'manager') return true;
-  if (project.owner_id === user.id) return true;
-  const membership = db
-    .prepare('SELECT 1 FROM project_members WHERE project_id = ? AND user_id = ?')
-    .get(project.id, user.id);
-  return Boolean(membership);
+function listMembers(db, projectId) {
+  return db
+    .prepare(
+      `SELECT u.id, u.name, u.email, u.role, pm.added_at
+       FROM project_members pm
+       JOIN users u ON u.id = pm.user_id
+       WHERE pm.project_id = ?
+       ORDER BY u.name ASC`
+    )
+    .all(projectId);
 }
 
-function canManageProject(user, project) {
-  if (user.role === 'admin') return true;
-  return user.role === 'manager' && project.owner_id === user.id;
+// A project row together with its owner's name and email, or undefined if missing.
+function findProjectWithOwner(db, projectId) {
+  return db
+    .prepare(
+      `SELECT p.*, u.name AS owner_name, u.email AS owner_email
+       FROM projects p
+       JOIN users u ON u.id = p.owner_id
+       WHERE p.id = ?`
+    )
+    .get(projectId);
 }
 
 router.get('/', (req, res, next) => {
@@ -59,8 +70,8 @@ router.get('/', (req, res, next) => {
     }
 
     if (typeof search === 'string' && search.trim()) {
-      conditions.push('(p.name LIKE ? OR p.description LIKE ?)');
-      const pattern = `%${search.trim()}%`;
+      conditions.push("(p.name LIKE ? ESCAPE '\\' OR p.description LIKE ? ESCAPE '\\')");
+      const pattern = likePattern(search);
       params.push(pattern, pattern);
     }
 
@@ -116,16 +127,7 @@ router.get('/:id', (req, res, next) => {
     }
 
     const db = req.app.locals.db || getDb();
-    const project = db
-      .prepare(
-        `
-        SELECT p.*, u.name AS owner_name, u.email AS owner_email
-        FROM projects p
-        JOIN users u ON u.id = p.owner_id
-        WHERE p.id = ?
-      `
-      )
-      .get(projectId);
+    const project = findProjectWithOwner(db, projectId);
 
     if (!project) {
       throw new HttpError(404, 'Project not found.');
@@ -135,17 +137,7 @@ router.get('/:id', (req, res, next) => {
       throw new HttpError(403, 'You do not have access to this project.');
     }
 
-    const members = db
-      .prepare(
-        `
-        SELECT u.id, u.name, u.email, u.role, pm.added_at
-        FROM project_members pm
-        JOIN users u ON u.id = pm.user_id
-        WHERE pm.project_id = ?
-        ORDER BY u.name ASC
-      `
-      )
-      .all(projectId);
+    const members = listMembers(db, projectId);
 
     res.json({ project, members });
   } catch (err) {
@@ -185,16 +177,7 @@ router.post('/', requireRole('admin', 'manager'), (req, res, next) => {
       req.user.id
     );
 
-    const project = db
-      .prepare(
-        `
-        SELECT p.*, u.name AS owner_name
-        FROM projects p
-        JOIN users u ON u.id = p.owner_id
-        WHERE p.id = ?
-      `
-      )
-      .get(projectId);
+    const project = findProjectWithOwner(db, projectId);
 
     res.status(201).json({ project });
   } catch (err) {
@@ -248,18 +231,7 @@ router.patch('/:id', requireRole('admin', 'manager'), (req, res, next) => {
     `
     ).run(nextName.trim(), nextDescription.trim(), nextStatus, projectId);
 
-    const updated = db
-      .prepare(
-        `
-        SELECT p.*, u.name AS owner_name
-        FROM projects p
-        JOIN users u ON u.id = p.owner_id
-        WHERE p.id = ?
-      `
-      )
-      .get(projectId);
-
-    res.json({ project: updated });
+    res.json({ project: findProjectWithOwner(db, projectId) });
   } catch (err) {
     next(err);
   }
@@ -316,17 +288,7 @@ router.post('/:id/members', requireRole('admin', 'manager'), (req, res, next) =>
       userId
     );
 
-    const members = db
-      .prepare(
-        `
-        SELECT u.id, u.name, u.email, u.role, pm.added_at
-        FROM project_members pm
-        JOIN users u ON u.id = pm.user_id
-        WHERE pm.project_id = ?
-        ORDER BY u.name ASC
-      `
-      )
-      .all(projectId);
+    const members = listMembers(db, projectId);
 
     res.status(201).json({ members });
   } catch (err) {

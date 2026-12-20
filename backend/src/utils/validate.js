@@ -26,7 +26,15 @@ function parsePositiveInt(value) {
   return num;
 }
 
+// Builds a LIKE pattern from user input. Without this, typing "%" or "_" in the
+// search box would act as a wildcard. Use it together with ESCAPE '\' in the SQL.
+function likePattern(term) {
+  const escaped = String(term).trim().replace(/[\\%_]/g, (ch) => `\\${ch}`);
+  return `%${escaped}%`;
+}
+
 module.exports = {
+  likePattern,
   isNonEmptyString,
   isValidEmail,
   isOneOf,

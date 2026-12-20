@@ -10,6 +10,7 @@ const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   dbPath: process.env.DB_PATH || './data/app.db',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  loginMaxAttempts: Number(process.env.LOGIN_MAX_ATTEMPTS) || 10,
 };
 
 if (!env.jwtSecret) {

@@ -48,6 +48,19 @@ export default function TeamPage() {
     }
   }
 
+  async function handleRemoveUser(target) {
+    if (!window.confirm(`Remove ${target.name} from the workspace?`)) return;
+    setError('');
+    setFeedback('');
+    try {
+      await apiRequest(`/users/${target.id}`, { method: 'DELETE' });
+      setUsers((prev) => prev.filter((u) => u.id !== target.id));
+      setFeedback(`${target.name} was removed.`);
+    } catch (err) {
+      setError(err.message || 'Failed to remove user.');
+    }
+  }
+
   return (
     <>
       <div className="page-header">
@@ -77,6 +90,7 @@ export default function TeamPage() {
                   <th>Email</th>
                   <th>Role</th>
                   <th>Joined</th>
+                  {isAdmin && <th aria-label="Actions" />}
                 </tr>
               </thead>
               <tbody>
@@ -111,6 +125,19 @@ export default function TeamPage() {
                     <td className="tabular-nums">
                       {u.created_at?.slice(0, 10) || '—'}
                     </td>
+                    {isAdmin && (
+                      <td>
+                        {u.id !== currentUser?.id && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => handleRemoveUser(u)}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

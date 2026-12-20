@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { apiRequest, getStoredToken, setStoredToken } from '../api/client';
+import {
+  apiRequest,
+  getStoredToken,
+  setStoredToken,
+  SESSION_EXPIRED_EVENT,
+} from '../api/client';
 
 const AuthContext = createContext(null);
 
@@ -21,6 +26,12 @@ export function AuthProvider({ children }) {
         setUser(null);
       })
       .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    const onExpired = () => setUser(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
   async function login(email, password) {
