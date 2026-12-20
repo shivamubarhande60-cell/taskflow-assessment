@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { Card, CardHeader } from '../components/Card';
+import Avatar from '../components/Avatar';
 import StatusBadge from '../components/StatusBadge';
 import LoadingState from '../components/LoadingState';
 import Alert from '../components/Alert';
@@ -39,9 +41,7 @@ export default function TeamPage() {
         method: 'PATCH',
         body: JSON.stringify({ role: nextRole }),
       });
-      setUsers((prev) =>
-        prev.map((u) => (u.id === userId ? res.user : u))
-      );
+      setUsers((prev) => prev.map((u) => (u.id === userId ? res.user : u)));
       setFeedback(`Updated role for ${res.user.name} to ${nextRole}.`);
     } catch (err) {
       setError(err.message || 'Failed to update role.');
@@ -64,11 +64,8 @@ export default function TeamPage() {
       <Alert type="error" message={error} onClose={() => setError('')} />
       <Alert type="success" message={feedback} onClose={() => setFeedback('')} />
 
-      <div className="panel">
-        <div className="panel-header">
-          <h2 className="panel-title">Workspace Users ({users.length})</h2>
-        </div>
-
+      <Card>
+        <CardHeader title={`Workspace Users (${users.length})`} />
         {loading ? (
           <LoadingState label="Loading team directory..." />
         ) : (
@@ -76,7 +73,7 @@ export default function TeamPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Name</th>
+                  <th>Member</th>
                   <th>Email</th>
                   <th>Role</th>
                   <th>Joined</th>
@@ -85,20 +82,20 @@ export default function TeamPage() {
               <tbody>
                 {users.map((u) => (
                   <tr key={u.id}>
-                    <td style={{ fontWeight: 550 }}>
-                      {u.name}
-                      {u.id === currentUser?.id && (
-                        <span style={{ marginLeft: 6, fontSize: 11.5, color: 'var(--ink-muted)' }}>
-                          (You)
-                        </span>
-                      )}
+                    <td>
+                      <span className="user-inline">
+                        <Avatar name={u.name} size="sm" />
+                        <span className="task-title-cell">{u.name}</span>
+                        {u.id === currentUser?.id && (
+                          <span className="self-tag">(You)</span>
+                        )}
+                      </span>
                     </td>
-                    <td style={{ color: 'var(--ink-secondary)' }}>{u.email}</td>
+                    <td>{u.email}</td>
                     <td>
                       {isAdmin ? (
                         <select
-                          className="select"
-                          style={{ padding: '4px 8px', fontSize: 12.5 }}
+                          className="select inline-status-select"
                           value={u.role}
                           aria-label={`Role for ${u.name}`}
                           onChange={(e) => handleRoleChange(u.id, e.target.value)}
@@ -111,7 +108,7 @@ export default function TeamPage() {
                         <StatusBadge value={u.role} />
                       )}
                     </td>
-                    <td className="tabular-nums" style={{ color: 'var(--ink-muted)' }}>
+                    <td className="tabular-nums">
                       {u.created_at?.slice(0, 10) || '—'}
                     </td>
                   </tr>
@@ -120,7 +117,7 @@ export default function TeamPage() {
             </table>
           </div>
         )}
-      </div>
+      </Card>
     </>
   );
 }

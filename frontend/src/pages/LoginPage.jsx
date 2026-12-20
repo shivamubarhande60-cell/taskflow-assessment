@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Alert from '../components/Alert';
+import Button from '../components/Button';
+import FormField from '../components/FormField';
 
 const DEMO_ACCOUNTS = [
   { label: 'Admin', email: 'admin@taskflow.local' },
@@ -58,7 +60,7 @@ export default function LoginPage() {
     <div className="auth-shell">
       <div className="auth-card">
         <div>
-          <div className="brand-mark" style={{ marginBottom: 14 }}>
+          <div className="brand-mark brand-mark--dark" style={{ marginBottom: 14 }}>
             <span className="brand-square">TF</span>
             <span>TaskFlow</span>
           </div>
@@ -71,10 +73,7 @@ export default function LoginPage() {
         <Alert type="error" message={serverError} onClose={() => setServerError('')} />
 
         <form className="form-stack" onSubmit={handleSubmit} noValidate>
-          <div className="field">
-            <label className="field-label" htmlFor="login-email">
-              Email address
-            </label>
+          <FormField id="login-email" label="Email address" error={errors.email}>
             <input
               id="login-email"
               type="email"
@@ -84,13 +83,9 @@ export default function LoginPage() {
               placeholder="you@company.com"
               autoComplete="email"
             />
-            {errors.email && <span className="field-error">{errors.email}</span>}
-          </div>
+          </FormField>
 
-          <div className="field">
-            <label className="field-label" htmlFor="login-password">
-              Password
-            </label>
+          <FormField id="login-password" label="Password" error={errors.password}>
             <input
               id="login-password"
               type="password"
@@ -100,41 +95,27 @@ export default function LoginPage() {
               placeholder="••••••••"
               autoComplete="current-password"
             />
-            {errors.password && <span className="field-error">{errors.password}</span>}
-          </div>
+          </FormField>
 
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? 'Signing in...' : 'Sign in'}
-          </button>
+          </Button>
         </form>
 
-        <div
-          style={{
-            borderTop: '1px solid var(--border-hairline)',
-            paddingTop: 14,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-          }}
-        >
-          <span style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 500 }}>
+        <div className="auth-demo-box">
+          <span className="auth-demo-label">
             Local demo accounts (password: <code className="mono">DemoPass123!</code>):
           </span>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <div className="auth-demo-buttons">
             {DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                className="btn btn-sm"
-                onClick={() => fillDemo(acc.email)}
-              >
+              <Button key={acc.email} size="sm" onClick={() => fillDemo(acc.email)}>
                 Use {acc.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
 
-        <p style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
+        <p className="auth-footer-link">
           Need an account? <Link to="/register">Create one</Link>
         </p>
       </div>

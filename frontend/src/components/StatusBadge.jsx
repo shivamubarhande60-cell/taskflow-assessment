@@ -16,5 +16,10 @@ const LABELS = {
 };
 
 export default function StatusBadge({ value }) {
-  return <span className={`badge badge-${value}`}>{LABELS[value] || value}</span>;
+  return (
+    <span className={`badge badge-${value}`}>
+      <span className="badge-dot" aria-hidden="true" />
+      {LABELS[value] || value}
+    </span>
+  );
 }

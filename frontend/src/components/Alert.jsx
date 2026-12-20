@@ -10,16 +10,9 @@ export default function Alert({ type = 'error', message, onClose }) {
       {onClose && (
         <button
           type="button"
+          className="alert-close-btn"
           onClick={onClose}
           aria-label="Dismiss message"
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'inherit',
-            cursor: 'pointer',
-            padding: 2,
-            display: 'inline-flex',
-          }}
         >
           <X size={15} />
         </button>

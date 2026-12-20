@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import StatusBadge from './StatusBadge';
+import Avatar from './Avatar';
 
 const PAGE_TITLES = {
   '/dashboard': 'Dashboard',
@@ -18,6 +19,13 @@ const PAGE_TITLES = {
   '/tasks': 'Tasks',
   '/team': 'Team & Roles',
 };
+
+const NAV_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/projects', label: 'Projects', icon: FolderKanban },
+  { to: '/tasks', label: 'Tasks', icon: CheckSquare },
+  { to: '/team', label: 'Team', icon: Users },
+];
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -55,50 +63,30 @@ export default function Layout() {
           </div>
 
           <nav className="sidebar-nav" aria-label="Main navigation">
-            <NavLink
-              to="/dashboard"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-              onClick={closeDrawer}
-            >
-              <LayoutDashboard size={16} />
-              <span>Dashboard</span>
-            </NavLink>
-            <NavLink
-              to="/projects"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-              onClick={closeDrawer}
-            >
-              <FolderKanban size={16} />
-              <span>Projects</span>
-            </NavLink>
-            <NavLink
-              to="/tasks"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-              onClick={closeDrawer}
-            >
-              <CheckSquare size={16} />
-              <span>Tasks</span>
-            </NavLink>
-            <NavLink
-              to="/team"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-              onClick={closeDrawer}
-            >
-              <Users size={16} />
-              <span>Team</span>
-            </NavLink>
+            <span className="nav-section-label">Workspace</span>
+            {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={closeDrawer}
+              >
+                <Icon size={16} />
+                <span>{label}</span>
+              </NavLink>
+            ))}
           </nav>
         </div>
 
         <div className="sidebar-footer">
           <div className="user-chip">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-              <span className="user-chip-name">{user?.name}</span>
-              <StatusBadge value={user?.role} />
+            <Avatar name={user?.name} size="md" />
+            <div className="user-chip-info">
+              <div className="user-chip-name">{user?.name}</div>
+              <div className="user-chip-email">{user?.email}</div>
             </div>
-            <span className="user-chip-email">{user?.email}</span>
           </div>
-          <button type="button" className="btn btn-sm" onClick={logout}>
+          <button type="button" className="sidebar-signout-btn" onClick={logout}>
             <LogOut size={14} />
             <span>Sign out</span>
           </button>
@@ -116,10 +104,11 @@ export default function Layout() {
             >
               <Menu size={18} />
             </button>
-            <span style={{ fontWeight: 600, fontSize: 14.5 }}>{currentTitle}</span>
+            <span className="topbar-title">{currentTitle}</span>
           </div>
-          <div style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>
-            Signed in as <strong style={{ color: 'var(--ink-primary)' }}>{user?.name}</strong>
+          <div className="topbar-user">
+            <span>{user?.name}</span>
+            <StatusBadge value={user?.role} />
           </div>
         </header>
 

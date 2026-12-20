@@ -1,14 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import StatusBadge from '../components/StatusBadge';
+import { Card, CardHeader, CardBody } from '../components/Card';
+import ProjectCard from '../components/ProjectCard';
+import FilterBar from '../components/FilterBar';
+import Button from '../components/Button';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
 import Pagination from '../components/Pagination';
 import Alert from '../components/Alert';
 import ProjectFormModal from './ProjectFormModal';
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'All statuses' },
+  { value: 'active', label: 'Active' },
+  { value: 'on_hold', label: 'On Hold' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'archived', label: 'Archived' },
+];
+
+const SORT_OPTIONS = [
+  { value: 'updated_at:desc', label: 'Recently updated' },
+  { value: 'name:asc', label: 'Name (A–Z)' },
+  { value: 'name:desc', label: 'Name (Z–A)' },
+  { value: 'created_at:desc', label: 'Newest first' },
+];
 
 export default function ProjectsPage() {
   const { user } = useAuth();
@@ -75,68 +92,48 @@ export default function ProjectsPage() {
           </p>
         </div>
         {canCreate && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setModalOpen(true)}
-          >
+          <Button variant="primary" onClick={() => setModalOpen(true)}>
             <Plus size={16} />
             <span>New project</span>
-          </button>
+          </Button>
         )}
       </div>
 
       <Alert type="error" message={error} onClose={() => setError('')} />
       <Alert type="success" message={feedback} onClose={() => setFeedback('')} />
 
-      <div className="panel">
-        <div className="panel-header">
-          <div className="toolbar" style={{ width: '100%' }}>
-            <input
-              type="search"
-              className="input toolbar-search"
-              placeholder="Search projects by name or description..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-            <select
-              className="select"
-              value={status}
-              aria-label="Filter by status"
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All statuses</option>
-              <option value="active">Active</option>
-              <option value="on_hold">On Hold</option>
-              <option value="completed">Completed</option>
-              <option value="archived">Archived</option>
-            </select>
-            <select
-              className="select"
-              value={`${sort}:${order}`}
-              aria-label="Sort projects"
-              onChange={(e) => {
-                const [s, o] = e.target.value.split(':');
-                setSort(s);
-                setOrder(o);
-                setPage(1);
-              }}
-            >
-              <option value="updated_at:desc">Recently updated</option>
-              <option value="name:asc">Name (A–Z)</option>
-              <option value="name:desc">Name (Z–A)</option>
-              <option value="created_at:desc">Newest first</option>
-            </select>
-          </div>
-        </div>
+      <Card>
+        <CardHeader>
+          <FilterBar
+            search={search}
+            onSearchChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
+            searchPlaceholder="Search projects by name or description..."
+            filters={[
+              {
+                label: 'Filter by status',
+                value: status,
+                options: STATUS_OPTIONS,
+                onChange: (val) => {
+                  setStatus(val);
+                  setPage(1);
+                },
+              },
+            ]}
+            sortValue={`${sort}:${order}`}
+            sortOptions={SORT_OPTIONS}
+            onSortChange={(val) => {
+              const [s, o] = val.split(':');
+              setSort(s);
+              setOrder(o);
+              setPage(1);
+            }}
+          />
+        </CardHeader>
 
-        <div className="panel-body">
+        <CardBody>
           {loading ? (
             <LoadingState label="Loading projects..." />
           ) : projects.length === 0 ? (
@@ -149,99 +146,20 @@ export default function ProjectsPage() {
               }
               action={
                 canCreate && (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => setModalOpen(true)}
-                  >
+                  <Button variant="primary" onClick={() => setModalOpen(true)}>
                     Create project
-                  </button>
+                  </Button>
                 )
               }
             />
           ) : (
             <div className="projects-grid">
-              {projects.map((proj) => {
-                const total = proj.task_count || 0;
-                const done = proj.completed_task_count || 0;
-                const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-
-                return (
-                  <div key={proj.id} className="project-card">
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          justifyContent: 'space-between',
-                          gap: 8,
-                        }}
-                      >
-                        <Link
-                          to={`/projects/${proj.id}`}
-                          style={{
-                            fontWeight: 650,
-                            fontSize: 15,
-                            color: 'var(--ink-primary)',
-                          }}
-                        >
-                          {proj.name}
-                        </Link>
-                        <StatusBadge value={proj.status} />
-                      </div>
-                      <p
-                        style={{
-                          fontSize: 13,
-                          color: 'var(--ink-secondary)',
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        {proj.description || 'No description provided.'}
-                      </p>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      <div className="progress-track">
-                        <div className="progress-fill" style={{ width: `${pct}%` }} />
-                      </div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          fontSize: 12,
-                          color: 'var(--ink-muted)',
-                        }}
-                        className="tabular-nums"
-                      >
-                        <span>
-                          {done}/{total} tasks done ({pct}%)
-                        </span>
-                        <span>{proj.member_count} members</span>
-                      </div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          paddingTop: 6,
-                          borderTop: '1px solid var(--border-hairline)',
-                          fontSize: 12,
-                          color: 'var(--ink-muted)',
-                        }}
-                      >
-                        <span>Owner: {proj.owner_name}</span>
-                        <Link to={`/projects/${proj.id}`}>Open →</Link>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {projects.map((proj) => (
+                <ProjectCard key={proj.id} project={proj} />
+              ))}
             </div>
           )}
-        </div>
+        </CardBody>
 
         <Pagination
           page={pagination.page}
@@ -249,7 +167,7 @@ export default function ProjectsPage() {
           total={pagination.total}
           onPageChange={setPage}
         />
-      </div>
+      </Card>
 
       <ProjectFormModal
         isOpen={modalOpen}

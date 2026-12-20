@@ -1,14 +1,37 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import StatusBadge from '../components/StatusBadge';
+import { Card, CardHeader } from '../components/Card';
+import FilterBar from '../components/FilterBar';
+import TaskTable from '../components/TaskTable';
+import Button from '../components/Button';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
 import Pagination from '../components/Pagination';
 import Alert from '../components/Alert';
 import TaskFormModal from './TaskFormModal';
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'All statuses' },
+  { value: 'open', label: 'Open' },
+  { value: 'in_progress', label: 'In Progress' },
+  { value: 'completed', label: 'Completed' },
+];
+
+const PRIORITY_OPTIONS = [
+  { value: '', label: 'All priorities' },
+  { value: 'high', label: 'High' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
+];
+
+const SORT_OPTIONS = [
+  { value: 'updated_at:desc', label: 'Recently updated' },
+  { value: 'due_date:asc', label: 'Due date (earliest)' },
+  { value: 'priority:asc', label: 'Priority (high first)' },
+  { value: 'title:asc', label: 'Title (A–Z)' },
+];
 
 export default function TasksPage() {
   const { user } = useAuth();
@@ -111,6 +134,11 @@ export default function TasksPage() {
     }
   }
 
+  const projectOptions = [
+    { value: '', label: 'All projects' },
+    ...projects.map((p) => ({ value: String(p.id), label: p.name })),
+  ];
+
   return (
     <>
       <div className="page-header">
@@ -121,9 +149,8 @@ export default function TasksPage() {
           </p>
         </div>
         {isPrivileged && (
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             onClick={() => {
               setEditingTask(null);
               setModalOpen(true);
@@ -131,88 +158,61 @@ export default function TasksPage() {
           >
             <Plus size={16} />
             <span>New task</span>
-          </button>
+          </Button>
         )}
       </div>
 
       <Alert type="error" message={error} onClose={() => setError('')} />
       <Alert type="success" message={feedback} onClose={() => setFeedback('')} />
 
-      <div className="panel">
-        <div className="panel-header">
-          <div className="toolbar" style={{ width: '100%' }}>
-            <input
-              type="search"
-              className="input toolbar-search"
-              placeholder="Search tasks by title or description..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-            <select
-              className="select"
-              value={projectId}
-              aria-label="Filter by project"
-              onChange={(e) => {
-                setProjectId(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All projects</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <select
-              className="select"
-              value={status}
-              aria-label="Filter by status"
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All statuses</option>
-              <option value="open">Open</option>
-              <option value="in_progress">In Progress</option>
-              <option value="completed">Completed</option>
-            </select>
-            <select
-              className="select"
-              value={priority}
-              aria-label="Filter by priority"
-              onChange={(e) => {
-                setPriority(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All priorities</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
-            <select
-              className="select"
-              value={`${sort}:${order}`}
-              aria-label="Sort tasks"
-              onChange={(e) => {
-                const [s, o] = e.target.value.split(':');
-                setSort(s);
-                setOrder(o);
-                setPage(1);
-              }}
-            >
-              <option value="updated_at:desc">Recently updated</option>
-              <option value="due_date:asc">Due date (earliest)</option>
-              <option value="priority:asc">Priority (high first)</option>
-              <option value="title:asc">Title (A–Z)</option>
-            </select>
-          </div>
-        </div>
+      <Card>
+        <CardHeader>
+          <FilterBar
+            search={search}
+            onSearchChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
+            searchPlaceholder="Search tasks by title or description..."
+            filters={[
+              {
+                label: 'Filter by project',
+                value: projectId,
+                options: projectOptions,
+                onChange: (val) => {
+                  setProjectId(val);
+                  setPage(1);
+                },
+              },
+              {
+                label: 'Filter by status',
+                value: status,
+                options: STATUS_OPTIONS,
+                onChange: (val) => {
+                  setStatus(val);
+                  setPage(1);
+                },
+              },
+              {
+                label: 'Filter by priority',
+                value: priority,
+                options: PRIORITY_OPTIONS,
+                onChange: (val) => {
+                  setPriority(val);
+                  setPage(1);
+                },
+              },
+            ]}
+            sortValue={`${sort}:${order}`}
+            sortOptions={SORT_OPTIONS}
+            onSortChange={(val) => {
+              const [s, o] = val.split(':');
+              setSort(s);
+              setOrder(o);
+              setPage(1);
+            }}
+          />
+        </CardHeader>
 
         {loading ? (
           <LoadingState label="Loading tasks..." />
@@ -222,115 +222,30 @@ export default function TasksPage() {
             description="Adjust your search or filters, or create a new task."
             action={
               isPrivileged && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                <Button
+                  variant="primary"
                   onClick={() => {
                     setEditingTask(null);
                     setModalOpen(true);
                   }}
                 >
                   Create task
-                </button>
+                </Button>
               )
             }
           />
         ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Project</th>
-                  <th>Assignee</th>
-                  <th>Priority</th>
-                  <th>Due Date</th>
-                  <th>Status</th>
-                  {isPrivileged && <th>Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {tasks.map((task) => {
-                  const canUpdateStatus =
-                    isPrivileged || task.assignee_id === user?.id;
-                  return (
-                    <tr key={task.id}>
-                      <td>
-                        <div style={{ fontWeight: 550 }}>{task.title}</div>
-                        {task.description && (
-                          <div
-                            style={{
-                              fontSize: 12,
-                              color: 'var(--ink-muted)',
-                              maxWidth: 280,
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                            }}
-                          >
-                            {task.description}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        <Link to={`/projects/${task.project_id}`}>
-                          {task.project_name}
-                        </Link>
-                      </td>
-                      <td>{task.assignee_name || 'Unassigned'}</td>
-                      <td>
-                        <StatusBadge value={task.priority} />
-                      </td>
-                      <td className="tabular-nums">{task.due_date || '—'}</td>
-                      <td>
-                        {canUpdateStatus ? (
-                          <select
-                            className="select"
-                            style={{ padding: '4px 8px', fontSize: 12.5 }}
-                            value={task.status}
-                            aria-label={`Status for ${task.title}`}
-                            onChange={(e) =>
-                              handleStatusChange(task.id, e.target.value)
-                            }
-                          >
-                            <option value="open">Open</option>
-                            <option value="in_progress">In Progress</option>
-                            <option value="completed">Completed</option>
-                          </select>
-                        ) : (
-                          <StatusBadge value={task.status} />
-                        )}
-                      </td>
-                      {isPrivileged && (
-                        <td>
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            <button
-                              type="button"
-                              className="btn btn-sm"
-                              onClick={() => {
-                                setEditingTask(task);
-                                setModalOpen(true);
-                              }}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-danger"
-                              aria-label={`Delete ${task.title}`}
-                              onClick={() => handleDeleteTask(task.id)}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TaskTable
+            tasks={tasks}
+            currentUser={user}
+            showDescription
+            onStatusChange={handleStatusChange}
+            onEdit={(task) => {
+              setEditingTask(task);
+              setModalOpen(true);
+            }}
+            onDelete={handleDeleteTask}
+          />
         )}
 
         <Pagination
@@ -339,7 +254,7 @@ export default function TasksPage() {
           total={pagination.total}
           onPageChange={setPage}
         />
-      </div>
+      </Card>
 
       <TaskFormModal
         isOpen={modalOpen}

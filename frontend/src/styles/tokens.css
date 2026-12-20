@@ -1,44 +1,68 @@
 :root {
-  /* Surfaces */
-  --bg-canvas: #f6f7f9;
+  /* Workspace Surfaces */
+  --bg-canvas: #f3f5fa;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f3f6;
-  --bg-hover: #f8f9fb;
+  --bg-subtle: #f8f9fc;
+  --bg-hover: #f1f4fb;
+
+  /* Dark Slate-Indigo Sidebar */
+  --sidebar-bg: #0f172a;
+  --sidebar-border: #1e293b;
+  --sidebar-hover: #1e293b;
+  --sidebar-active-bg: #312e81;
+  --sidebar-active-ink: #e0e7ff;
+  --sidebar-ink: #cbd5e1;
+  --sidebar-muted: #94a3b8;
 
   /* Borders */
-  --border-hairline: #e2e6ec;
-  --border-strong: #cdd4df;
+  --border-hairline: #e2e8f0;
+  --border-strong: #cbd5e1;
 
   /* Ink */
-  --ink-primary: #111827;
-  --ink-secondary: #4b5563;
-  --ink-muted: #6b7280;
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
 
-  /* Brand Accent (restrained engineering blue) */
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: #eff6ff;
+  /* Primary Brand Accent (Indigo) */
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef2ff;
+  --accent-ink: #3730a3;
 
-  /* Semantic Status */
-  --status-open-bg: #f3f4f6;
-  --status-open-ink: #374151;
-  --status-progress-bg: #eff6ff;
-  --status-progress-ink: #1d4ed8;
-  --status-done-bg: #ecfdf5;
+  /* Semantic & Category Colors */
+  --indigo-50: #eef2ff;
+  --indigo-600: #4f46e5;
+  --sky-50: #e0f2fe;
+  --sky-600: #0284c7;
+  --emerald-50: #d1fae5;
+  --emerald-600: #059669;
+  --amber-50: #fef3c7;
+  --amber-600: #d97706;
+  --rose-50: #ffe4e6;
+  --rose-600: #e11d48;
+  --violet-50: #ede9fe;
+  --violet-600: #7c3aed;
+
+  /* Status Tokens */
+  --status-open-bg: #fef3c7;
+  --status-open-ink: #b45309;
+  --status-progress-bg: #e0f2fe;
+  --status-progress-ink: #0369a1;
+  --status-done-bg: #d1fae5;
   --status-done-ink: #047857;
-  --status-hold-bg: #fffbeb;
-  --status-hold-ink: #b45309;
-  --status-danger-bg: #fef2f2;
-  --status-danger-ink: #b91c1c;
+  --status-hold-bg: #f3e8ff;
+  --status-hold-ink: #6d28d9;
+  --status-danger-bg: #ffe4e6;
+  --status-danger-ink: #be123c;
 
   /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Radii & Spacing */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
-  --shadow-md: 0 6px 18px rgba(17, 24, 39, 0.08);
+  /* Radii & Shadows */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.1);
 }

@@ -44,10 +44,11 @@ h1, h2, h3, h4, p {
 }
 
 .sidebar {
-  width: 236px;
+  width: 248px;
   flex-shrink: 0;
-  background-color: var(--bg-surface);
-  border-right: 1px solid var(--border-hairline);
+  background-color: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+  color: var(--sidebar-ink);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -57,8 +58,8 @@ h1, h2, h3, h4, p {
 }
 
 .sidebar-header {
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--border-hairline);
+  padding: 18px 18px;
+  border-bottom: 1px solid var(--sidebar-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -68,80 +69,125 @@ h1, h2, h3, h4, p {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 650;
-  font-size: 15px;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.brand-mark--dark {
   color: var(--ink-primary);
 }
 
 .brand-square {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-  background-color: var(--ink-primary);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
   color: #ffffff;
   display: grid;
   place-items: center;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
 .sidebar-nav {
-  padding: 12px 10px;
+  padding: 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+}
+
+.nav-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sidebar-muted);
+  padding: 6px 10px 4px;
 }
 
 .nav-link {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 9px 12px;
   border-radius: var(--radius-md);
-  color: var(--ink-secondary);
+  color: var(--sidebar-ink);
   font-weight: 500;
   font-size: 13.5px;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .nav-link:hover {
-  background-color: var(--bg-subtle);
-  color: var(--ink-primary);
+  background-color: var(--sidebar-hover);
+  color: #ffffff;
   text-decoration: none;
 }
 
 .nav-link.active {
-  background-color: var(--accent-soft);
-  color: var(--accent-hover);
+  background-color: var(--sidebar-active-bg);
+  color: var(--sidebar-active-ink);
   font-weight: 600;
 }
 
 .sidebar-footer {
   padding: 14px 16px;
-  border-top: 1px solid var(--border-hairline);
+  border-top: 1px solid var(--sidebar-border);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .user-chip {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-chip-info {
+  min-width: 0;
+  flex: 1;
 }
 
 .user-chip-name {
   font-weight: 600;
   font-size: 13px;
-  color: var(--ink-primary);
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .user-chip-email {
-  font-size: 12px;
-  color: var(--ink-muted);
+  font-size: 11.5px;
+  color: var(--sidebar-muted);
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.sidebar-signout-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid #334155;
+  background-color: #1e293b;
+  color: #e2e8f0;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.14s ease;
+}
+
+.sidebar-signout-btn:hover {
+  background-color: #334155;
 }
 
 .main-column {
@@ -152,7 +198,7 @@ h1, h2, h3, h4, p {
 }
 
 .topbar {
-  height: 56px;
+  height: 58px;
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-hairline);
   padding: 0 24px;
@@ -170,6 +216,20 @@ h1, h2, h3, h4, p {
   gap: 12px;
 }
 
+.topbar-title {
+  font-weight: 650;
+  font-size: 15px;
+  color: var(--ink-primary);
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
 .mobile-menu-btn {
   display: none;
   background: none;
@@ -180,9 +240,14 @@ h1, h2, h3, h4, p {
   color: var(--ink-primary);
 }
 
+.sidebar .mobile-menu-btn {
+  color: #ffffff;
+  border-color: #334155;
+}
+
 .page-content {
   padding: 24px;
-  max-width: 1180px;
+  max-width: 1200px;
   width: 100%;
   margin: 0 auto;
   display: flex;
@@ -199,16 +264,23 @@ h1, h2, h3, h4, p {
 }
 
 .page-title {
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--ink-primary);
 }
 
 .page-subtitle {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink-muted);
-  margin-top: 2px;
+  margin-top: 3px;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* Auth Layout */
@@ -218,31 +290,55 @@ h1, h2, h3, h4, p {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background-color: var(--bg-canvas);
+  background: linear-gradient(160deg, #eef2ff 0%, #f3f5fa 45%, #ecfdf5 100%);
 }
 
 .auth-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 430px;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  padding: 28px;
-  box-shadow: var(--shadow-sm);
+  padding: 30px;
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.auth-demo-box {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-demo-label {
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.auth-demo-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.auth-footer-link {
+  font-size: 13px;
+  color: var(--ink-secondary);
 }
 
 .sidebar-backdrop {
   display: none;
 }
 
-/* Responsive Breakpoints */
 @media (max-width: 860px) {
   .sidebar {
     position: fixed;
-    left: -250px;
+    left: -260px;
     top: 0;
     bottom: 0;
     z-index: 40;
@@ -257,7 +353,7 @@ h1, h2, h3, h4, p {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(17, 24, 39, 0.35);
+    background: rgba(15, 23, 42, 0.45);
     z-index: 35;
   }
 

@@ -3,7 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Edit2, Plus, Trash2, UserPlus, UserMinus } from 'lucide-react';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { Card, CardHeader, CardBody } from '../components/Card';
 import StatusBadge from '../components/StatusBadge';
+import Avatar from '../components/Avatar';
+import Button from '../components/Button';
+import TaskTable from '../components/TaskTable';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
 import Alert from '../components/Alert';
@@ -141,76 +145,57 @@ export default function ProjectDetailPage() {
   if (loading) return <LoadingState label="Loading project details..." />;
   if (!project) {
     return (
-      <div className="panel panel-body">
-        <Alert type="error" message={error || 'Project not found.'} />
-        <div style={{ marginTop: 12 }}>
-          <Link to="/projects" className="btn">
-            Back to projects
-          </Link>
-        </div>
-      </div>
+      <Card>
+        <CardBody>
+          <Alert type="error" message={error || 'Project not found.'} />
+          <div style={{ marginTop: 12 }}>
+            <Link to="/projects" className="btn">
+              Back to projects
+            </Link>
+          </div>
+        </CardBody>
+      </Card>
     );
   }
 
-  const nonMembers = allUsers.filter(
-    (u) => !members.some((m) => m.id === u.id)
-  );
+  const nonMembers = allUsers.filter((u) => !members.some((m) => m.id === u.id));
 
   return (
     <>
       <div>
-        <Link
-          to="/projects"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 13,
-            color: 'var(--ink-secondary)',
-            marginBottom: 10,
-          }}
-        >
+        <Link to="/projects" className="back-link">
           <ArrowLeft size={14} />
           <span>Back to projects</span>
         </Link>
 
         <div className="page-header">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div className="header-title-row">
               <h1 className="page-title">{project.name}</h1>
               <StatusBadge value={project.status} />
             </div>
-            <p className="page-subtitle" style={{ marginTop: 4 }}>
+            <p className="page-subtitle">
               {project.description || 'No description provided.'} · Owner:{' '}
               <strong>{project.owner_name}</strong>
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="page-actions">
             {canManage && (
               <>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => setEditProjectOpen(true)}
-                >
+                <Button onClick={() => setEditProjectOpen(true)}>
                   <Edit2 size={14} />
                   <span>Edit</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={handleDeleteProject}
-                >
+                </Button>
+                <Button variant="danger" onClick={handleDeleteProject}>
                   <Trash2 size={14} />
                   <span>Delete</span>
-                </button>
+                </Button>
               </>
             )}
             {canCreateTask && (
-              <button
-                type="button"
-                className="btn btn-primary"
+              <Button
+                variant="primary"
                 onClick={() => {
                   setEditingTask(null);
                   setTaskModalOpen(true);
@@ -218,7 +203,7 @@ export default function ProjectDetailPage() {
               >
                 <Plus size={15} />
                 <span>Add task</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -227,120 +212,70 @@ export default function ProjectDetailPage() {
       <Alert type="error" message={error} onClose={() => setError('')} />
       <Alert type="success" message={feedback} onClose={() => setFeedback('')} />
 
-      <div className="panel">
-        <div className="panel-header">
-          <h2 className="panel-title">Project Tasks ({tasks.length})</h2>
-        </div>
-
+      <Card>
+        <CardHeader title={`Project Tasks (${tasks.length})`} />
         {tasks.length === 0 ? (
           <EmptyState
             title="No tasks in this project"
             description="Add a task to assign work and track progress."
           />
         ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Assignee</th>
-                  <th>Priority</th>
-                  <th>Due Date</th>
-                  <th>Status</th>
-                  {canCreateTask && <th>Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {tasks.map((task) => {
-                  const canUpdateStatus =
-                    canCreateTask || task.assignee_id === user?.id;
-                  return (
-                    <tr key={task.id}>
-                      <td style={{ fontWeight: 550 }}>{task.title}</td>
-                      <td>{task.assignee_name || 'Unassigned'}</td>
-                      <td>
-                        <StatusBadge value={task.priority} />
-                      </td>
-                      <td className="tabular-nums">{task.due_date || '—'}</td>
-                      <td>
-                        {canUpdateStatus ? (
-                          <select
-                            className="select"
-                            style={{ padding: '4px 8px', fontSize: 12.5 }}
-                            value={task.status}
-                            onChange={(e) =>
-                              handleStatusChange(task.id, e.target.value)
-                            }
-                          >
-                            <option value="open">Open</option>
-                            <option value="in_progress">In Progress</option>
-                            <option value="completed">Completed</option>
-                          </select>
-                        ) : (
-                          <StatusBadge value={task.status} />
-                        )}
-                      </td>
-                      {canCreateTask && (
-                        <td>
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => {
-                              setEditingTask(task);
-                              setTaskModalOpen(true);
-                            }}
-                          >
-                            Edit
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TaskTable
+            tasks={tasks}
+            currentUser={user}
+            showProject={false}
+            onStatusChange={handleStatusChange}
+            onEdit={
+              canCreateTask
+                ? (task) => {
+                    setEditingTask(task);
+                    setTaskModalOpen(true);
+                  }
+                : undefined
+            }
+          />
         )}
-      </div>
+      </Card>
 
-      <div className="panel">
-        <div className="panel-header">
-          <h2 className="panel-title">Team Members ({members.length})</h2>
-          {canManage && nonMembers.length > 0 && (
-            <form
-              onSubmit={handleAddMember}
-              style={{ display: 'flex', gap: 8, alignItems: 'center' }}
-            >
-              <select
-                className="select"
-                value={selectedUserId}
-                onChange={(e) => setSelectedUserId(e.target.value)}
-                aria-label="Select user to add"
-              >
-                <option value="">Add team member...</option>
-                {nonMembers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({u.role})
-                  </option>
-                ))}
-              </select>
-              <button
-                type="submit"
-                className="btn btn-sm btn-primary"
-                disabled={!selectedUserId}
-              >
-                <UserPlus size={14} />
-                <span>Add</span>
-              </button>
-            </form>
-          )}
-        </div>
+      <Card>
+        <CardHeader
+          title={`Team Members (${members.length})`}
+          actions={
+            canManage &&
+            nonMembers.length > 0 && (
+              <form onSubmit={handleAddMember} className="inline-member-form">
+                <select
+                  className="select"
+                  value={selectedUserId}
+                  onChange={(e) => setSelectedUserId(e.target.value)}
+                  aria-label="Select user to add"
+                >
+                  <option value="">Add team member...</option>
+                  {nonMembers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.role})
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="primary"
+                  disabled={!selectedUserId}
+                >
+                  <UserPlus size={14} />
+                  <span>Add</span>
+                </Button>
+              </form>
+            )
+          }
+        />
 
         <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
-                <th>Name</th>
+                <th>Member</th>
                 <th>Email</th>
                 <th>Role</th>
                 {canManage && <th></th>}
@@ -349,35 +284,29 @@ export default function ProjectDetailPage() {
             <tbody>
               {members.map((m) => (
                 <tr key={m.id}>
-                  <td style={{ fontWeight: 550 }}>
-                    {m.name}
-                    {m.id === project.owner_id && (
-                      <span
-                        style={{
-                          marginLeft: 6,
-                          fontSize: 11,
-                          color: 'var(--ink-muted)',
-                        }}
-                      >
-                        (Owner)
-                      </span>
-                    )}
+                  <td>
+                    <span className="user-inline">
+                      <Avatar name={m.name} size="sm" />
+                      <span className="task-title-cell">{m.name}</span>
+                      {m.id === project.owner_id && (
+                        <span className="self-tag">(Owner)</span>
+                      )}
+                    </span>
                   </td>
-                  <td style={{ color: 'var(--ink-secondary)' }}>{m.email}</td>
+                  <td>{m.email}</td>
                   <td>
                     <StatusBadge value={m.role} />
                   </td>
                   {canManage && (
                     <td style={{ textAlign: 'right' }}>
                       {m.id !== project.owner_id && (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
+                        <Button
+                          size="sm"
                           onClick={() => handleRemoveMember(m.id)}
                           title="Remove from project"
                         >
                           <UserMinus size={14} />
-                        </button>
+                        </Button>
                       )}
                     </td>
                   )}
@@ -386,7 +315,7 @@ export default function ProjectDetailPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
 
       <ProjectFormModal
         isOpen={editProjectOpen}

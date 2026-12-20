@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Alert from '../components/Alert';
+import Button from '../components/Button';
+import FormField from '../components/FormField';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -56,7 +58,7 @@ export default function RegisterPage() {
     <div className="auth-shell">
       <div className="auth-card">
         <div>
-          <div className="brand-mark" style={{ marginBottom: 14 }}>
+          <div className="brand-mark brand-mark--dark" style={{ marginBottom: 14 }}>
             <span className="brand-square">TF</span>
             <span>TaskFlow</span>
           </div>
@@ -69,10 +71,7 @@ export default function RegisterPage() {
         <Alert type="error" message={serverError} onClose={() => setServerError('')} />
 
         <form className="form-stack" onSubmit={handleSubmit} noValidate>
-          <div className="field">
-            <label className="field-label" htmlFor="reg-name">
-              Full name
-            </label>
+          <FormField id="reg-name" label="Full name" error={errors.name}>
             <input
               id="reg-name"
               type="text"
@@ -81,13 +80,9 @@ export default function RegisterPage() {
               onChange={(e) => setName(e.target.value)}
               placeholder="Alex Rivera"
             />
-            {errors.name && <span className="field-error">{errors.name}</span>}
-          </div>
+          </FormField>
 
-          <div className="field">
-            <label className="field-label" htmlFor="reg-email">
-              Email address
-            </label>
+          <FormField id="reg-email" label="Email address" error={errors.email}>
             <input
               id="reg-email"
               type="email"
@@ -96,13 +91,9 @@ export default function RegisterPage() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="alex@company.com"
             />
-            {errors.email && <span className="field-error">{errors.email}</span>}
-          </div>
+          </FormField>
 
-          <div className="field">
-            <label className="field-label" htmlFor="reg-password">
-              Password
-            </label>
+          <FormField id="reg-password" label="Password" error={errors.password}>
             <input
               id="reg-password"
               type="password"
@@ -111,13 +102,13 @@ export default function RegisterPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 8 characters"
             />
-            {errors.password && <span className="field-error">{errors.password}</span>}
-          </div>
+          </FormField>
 
-          <div className="field">
-            <label className="field-label" htmlFor="reg-confirm">
-              Confirm password
-            </label>
+          <FormField
+            id="reg-confirm"
+            label="Confirm password"
+            error={errors.confirmPassword}
+          >
             <input
               id="reg-confirm"
               type="password"
@@ -126,17 +117,14 @@ export default function RegisterPage() {
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter password"
             />
-            {errors.confirmPassword && (
-              <span className="field-error">{errors.confirmPassword}</span>
-            )}
-          </div>
+          </FormField>
 
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? 'Creating account...' : 'Create account'}
-          </button>
+          </Button>
         </form>
 
-        <p style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
+        <p className="auth-footer-link">
           Already have an account? <Link to="/login">Sign in</Link>
         </p>
       </div>
