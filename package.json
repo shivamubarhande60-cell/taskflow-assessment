@@ -1,0 +1,15 @@
+{
+  "name": "taskflow-collaboration-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Task & Team Collaboration Management Web Application",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "db:migrate": "npm --prefix backend run migrate",
+    "db:seed": "npm --prefix backend run seed",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "test": "npm --prefix backend test",
+    "build": "npm --prefix frontend run build"
+  }
+}
