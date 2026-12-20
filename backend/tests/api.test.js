@@ -85,6 +85,18 @@ describe('TaskFlow REST API Integration Tests', () => {
     });
     assert.equal(dupRes.status, 409);
 
+    const elevatedRes = await fetch(`${baseUrl}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Kiran Desai',
+        email: 'kiran-admin@taskflow.local',
+        password: 'ValidPassword1!',
+        role: 'admin',
+      }),
+    });
+    assert.equal(elevatedRes.status, 403);
+
     const okRes = await fetch(`${baseUrl}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

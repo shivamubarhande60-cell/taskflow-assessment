@@ -11,6 +11,8 @@ const env = {
   dbPath: process.env.DB_PATH || './data/app.db',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   loginMaxAttempts: Number(process.env.LOGIN_MAX_ATTEMPTS) || 10,
+  managerSignupCode: process.env.MANAGER_SIGNUP_CODE || '',
+  adminSignupCode: process.env.ADMIN_SIGNUP_CODE || '',
 };
 
 if (!env.jwtSecret) {

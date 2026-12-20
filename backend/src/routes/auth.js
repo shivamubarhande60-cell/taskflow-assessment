@@ -6,7 +6,7 @@ const { getDb } = require('../db/connection');
 const { requireAuth } = require('../middleware/auth');
 const { HttpError } = require('../middleware/errorHandler');
 const { createRateLimiter } = require('../middleware/rateLimit');
-const { isNonEmptyString, isValidEmail } = require('../utils/validate');
+const { isNonEmptyString, isValidEmail, isOneOf } = require('../utils/validate');
 
 function signToken(user) {
   return jwt.sign({ sub: user.id, role: user.role }, env.jwtSecret, {
@@ -26,7 +26,8 @@ function createAuthRouter() {
 
   router.post('/register', (req, res, next) => {
     try {
-      const { name, email, password } = req.body || {};
+      const { name, email, password, inviteCode } = req.body || {};
+      const role = req.body?.role ?? 'member';
       const details = {};
 
       if (!isNonEmptyString(name, 2, 100)) {
@@ -38,9 +39,22 @@ function createAuthRouter() {
       if (typeof password !== 'string' || password.length < 8) {
         details.password = 'Password must be at least 8 characters long.';
       }
+      if (!isOneOf(role, ['member', 'manager', 'admin'])) {
+        details.role = 'Role must be member, manager, or admin.';
+      }
 
       if (Object.keys(details).length > 0) {
         throw new HttpError(400, 'Validation failed.', details);
+      }
+
+      const requiredInviteCode =
+        role === 'manager'
+          ? env.managerSignupCode
+          : role === 'admin'
+          ? env.adminSignupCode
+          : '';
+      if (role !== 'member' && (!requiredInviteCode || inviteCode !== requiredInviteCode)) {
+        throw new HttpError(403, 'A valid invitation code is required for this role.');
       }
 
       const db = req.app.locals.db || getDb();
@@ -59,7 +73,7 @@ function createAuthRouter() {
         .prepare(
           'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)'
         )
-        .run(name.trim(), normalizedEmail, passwordHash, 'member');
+        .run(name.trim(), normalizedEmail, passwordHash, role);
 
       const user = db
         .prepare('SELECT id, name, email, role, created_at FROM users WHERE id = ?')

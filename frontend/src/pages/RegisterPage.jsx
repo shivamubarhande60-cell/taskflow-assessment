@@ -13,6 +13,8 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [role, setRole] = useState('member');
+  const [inviteCode, setInviteCode] = useState('');
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -31,6 +33,9 @@ export default function RegisterPage() {
     if (password !== confirmPassword) {
       next.confirmPassword = 'Passwords do not match.';
     }
+    if (role !== 'member' && !inviteCode.trim()) {
+      next.inviteCode = 'An invitation code is required for this role.';
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -42,7 +47,7 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await register(name.trim(), email.trim(), password);
+      await register(name.trim(), email.trim(), password, role, inviteCode.trim());
       navigate('/dashboard', { replace: true });
     } catch (err) {
       if (err.details) {
@@ -64,7 +69,7 @@ export default function RegisterPage() {
           </div>
           <h1 className="page-title">Create your account</h1>
           <p className="page-subtitle">
-            New accounts join as Team Members. Admins can adjust roles later.
+            Manager and Admin accounts require an invitation code from your administrator.
           </p>
         </div>
 
@@ -92,6 +97,37 @@ export default function RegisterPage() {
               placeholder="alex@company.com"
             />
           </FormField>
+
+          <FormField id="reg-role" label="Role" error={errors.role}>
+            <select
+              id="reg-role"
+              className={`select ${errors.role ? 'input-error' : ''}`}
+              value={role}
+              onChange={(e) => {
+                setRole(e.target.value);
+                setErrors((prev) => ({ ...prev, role: '', inviteCode: '' }));
+                setServerError('');
+              }}
+            >
+              <option value="member">Team Member</option>
+              <option value="manager">Manager</option>
+              <option value="admin">Admin</option>
+            </select>
+          </FormField>
+
+          {role !== 'member' && (
+            <FormField id="reg-invite-code" label="Invitation code" error={errors.inviteCode}>
+              <input
+                id="reg-invite-code"
+                type="password"
+                className={`input ${errors.inviteCode ? 'input-error' : ''}`}
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                placeholder="Provided by your administrator"
+                autoComplete="off"
+              />
+            </FormField>
+          )}
 
           <FormField id="reg-password" label="Password" error={errors.password}>
             <input

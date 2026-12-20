@@ -1,6 +1,8 @@
 process.env.NODE_ENV = 'test';
 // Small limit so the rate limiter can be tested without dozens of requests.
 process.env.LOGIN_MAX_ATTEMPTS = '3';
+process.env.MANAGER_SIGNUP_CODE = 'test-manager-invite-code';
+process.env.ADMIN_SIGNUP_CODE = 'test-admin-invite-code';
 
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -201,6 +203,138 @@ describe('Permissions, validation and failure cases', () => {
 
     const lookup = await call('GET', `/users/${freshId}`, { token: tokens.admin });
     assert.equal(lookup.status, 404);
+  });
+
+  it('lets only admins create accounts with assigned roles', async () => {
+    const forbidden = await call('POST', '/users', {
+      token: tokens.manager,
+      body: {
+        name: 'Unauthorized Admin',
+        email: 'unauthorized-admin@taskflow.local',
+        password: 'SecurePass123!',
+        role: 'admin',
+      },
+    });
+    assert.equal(forbidden.status, 403);
+
+    const managerAccount = await call('POST', '/users', {
+      token: tokens.admin,
+      body: {
+        name: 'New Manager',
+        email: 'new-manager@taskflow.local',
+        password: 'SecurePass123!',
+        role: 'manager',
+      },
+    });
+    assert.equal(managerAccount.status, 201);
+    assert.equal(managerAccount.body.user.role, 'manager');
+    assert.ok(!Object.hasOwn(managerAccount.body.user, 'password_hash'));
+
+    const managerLogin = await call('POST', '/auth/login', {
+      body: { email: 'new-manager@taskflow.local', password: 'SecurePass123!' },
+    });
+    assert.equal(managerLogin.status, 200);
+    assert.equal(managerLogin.body.user.role, 'manager');
+
+    const project = await call('POST', '/projects', {
+      token: managerLogin.body.token,
+      body: { name: 'Manager-created project' },
+    });
+    assert.equal(project.status, 201);
+
+    const adminAccount = await call('POST', '/users', {
+      token: tokens.admin,
+      body: {
+        name: 'New Admin',
+        email: 'new-admin@taskflow.local',
+        password: 'SecurePass123!',
+        role: 'admin',
+      },
+    });
+    assert.equal(adminAccount.status, 201);
+    assert.equal(adminAccount.body.user.role, 'admin');
+
+    const adminLogin = await call('POST', '/auth/login', {
+      body: { email: 'new-admin@taskflow.local', password: 'SecurePass123!' },
+    });
+    assert.equal(adminLogin.status, 200);
+    assert.equal(adminLogin.body.user.role, 'admin');
+
+    const invalidRole = await call('POST', '/users', {
+      token: tokens.admin,
+      body: {
+        name: 'Invalid Role',
+        email: 'invalid-role@taskflow.local',
+        password: 'SecurePass123!',
+        role: 'superadmin',
+      },
+    });
+    assert.equal(invalidRole.status, 400);
+    assert.ok(invalidRole.body.details.role);
+  });
+
+  it('allows elevated self-registration only with the matching invitation code', async () => {
+    const missingCode = await call('POST', '/auth/register', {
+      body: {
+        name: 'Uninvited Manager',
+        email: 'uninvited-manager@taskflow.local',
+        password: 'SecurePass123!',
+        role: 'manager',
+      },
+    });
+    assert.equal(missingCode.status, 403);
+
+    const wrongCode = await call('POST', '/auth/register', {
+      body: {
+        name: 'Uninvited Admin',
+        email: 'uninvited-admin@taskflow.local',
+        password: 'SecurePass123!',
+        role: 'admin',
+        inviteCode: 'test-manager-invite-code',
+      },
+    });
+    assert.equal(wrongCode.status, 403);
+
+    const manager = await call('POST', '/auth/register', {
+      body: {
+        name: 'Invited Manager',
+        email: 'invited-manager@taskflow.local',
+        password: 'SecurePass123!',
+        role: 'manager',
+        inviteCode: 'test-manager-invite-code',
+      },
+    });
+    assert.equal(manager.status, 201);
+    assert.equal(manager.body.user.role, 'manager');
+
+    const project = await call('POST', '/projects', {
+      token: manager.body.token,
+      body: { name: 'Created by invited manager' },
+    });
+    assert.equal(project.status, 201);
+
+    const admin = await call('POST', '/auth/register', {
+      body: {
+        name: 'Invited Admin',
+        email: 'invited-admin@taskflow.local',
+        password: 'SecurePass123!',
+        role: 'admin',
+        inviteCode: 'test-admin-invite-code',
+      },
+    });
+    assert.equal(admin.status, 201);
+    assert.equal(admin.body.user.role, 'admin');
+
+    const createdUser = await call('POST', '/users', {
+      token: admin.body.token,
+      body: {
+        name: 'Created By New Admin',
+        email: 'created-by-new-admin@taskflow.local',
+        password: 'SecurePass123!',
+        role: 'member',
+      },
+    });
+    assert.equal(createdUser.status, 201);
   });
 
   it('answers unknown API routes with a JSON 404', async () => {

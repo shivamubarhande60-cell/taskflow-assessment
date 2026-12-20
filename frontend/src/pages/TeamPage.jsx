@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardHeader } from '../components/Card';
@@ -6,6 +7,8 @@ import Avatar from '../components/Avatar';
 import StatusBadge from '../components/StatusBadge';
 import LoadingState from '../components/LoadingState';
 import Alert from '../components/Alert';
+import Button from '../components/Button';
+import CreateUserModal from './CreateUserModal';
 
 export default function TeamPage() {
   const { user: currentUser } = useAuth();
@@ -15,6 +18,7 @@ export default function TeamPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [createModalOpen, setCreateModalOpen] = useState(false);
 
   async function loadUsers() {
     setLoading(true);
@@ -48,6 +52,17 @@ export default function TeamPage() {
     }
   }
 
+  async function handleCreateUser(payload) {
+    const res = await apiRequest('/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    setUsers((prev) =>
+      [...prev, res.user].sort((a, b) => a.name.localeCompare(b.name))
+    );
+    setFeedback(`Created ${res.user.name} as ${res.user.role}.`);
+  }
+
   async function handleRemoveUser(target) {
     if (!window.confirm(`Remove ${target.name} from the workspace?`)) return;
     setError('');
@@ -72,6 +87,12 @@ export default function TeamPage() {
               : 'Directory of team members in this workspace.'}
           </p>
         </div>
+        {isAdmin && (
+          <Button variant="primary" onClick={() => setCreateModalOpen(true)}>
+            <Plus size={16} />
+            <span>Create account</span>
+          </Button>
+        )}
       </div>
 
       <Alert type="error" message={error} onClose={() => setError('')} />
@@ -145,6 +166,11 @@ export default function TeamPage() {
           </div>
         )}
       </Card>
+      <CreateUserModal
+        isOpen={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        onSubmit={handleCreateUser}
+      />
     </>
   );
 }

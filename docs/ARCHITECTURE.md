@@ -14,12 +14,12 @@
 ```
 /
 ├── /login                  (Public) Sign in screen + demo quick-fill
-├── /register               (Public) Create new member account
+├── /register               (Public) Create account; elevated roles require an invitation code
 ├── /dashboard              (Protected) Role-scoped KPI cards & recent tasks
 ├── /projects               (Protected) Project grid with search, filter, sort, pagination
 ├── /projects/:id           (Protected) Project overview, tasks table, & member management
 ├── /tasks                  (Protected) Full task table with search, filters, sort, pagination
-└── /team                   (Protected) Team directory & Admin role management
+└── /team                   (Protected) Team directory, account creation & Admin role management
 ```
 
 ---
@@ -44,6 +44,22 @@
 ---
 
 ## 4. Screen Wireframes (Low-Fidelity)
+
+### Sign-in / Registration (`/login`, `/register`)
+```
++-----------------------------------+
+| TF TaskFlow                       |
+| Sign in to your workspace         |
+|                                   |
+| Email address  [_______________] |
+| Password       [_______________] |
+|                 [Sign in]         |
+| Need an account? [Create one]     |
++-----------------------------------+
+
+Registration adds name, password confirmation, role selection, and an
+invitation-code field for Manager/Admin roles.
+```
 
 ### Dashboard (`/dashboard`)
 ```
@@ -79,4 +95,46 @@
 +--------------------------------------------------------------------------+
 | Page 1 of 1 (6 total)                                  [Previous] [Next] |
 +--------------------------------------------------------------------------+
+```
+
+### Projects List (`/projects`)
+```
++------------------+-------------------------------------------------------+
+| TF TaskFlow      | Projects                         [+ New project]      |
++------------------+-------------------------------------------------------+
+| > Dashboard      | [Search projects...] [Status v] [Sort v]               |
+|   Projects       |                                                       |
+|   Tasks          | +-------------------+ +-------------------+             |
+|   Team           | | Project name      | | Project name      |             |
+|                  | | Status / progress | | Status / progress |             |
+|                  | | Owner / updated   | | Owner / updated   |             |
+|                  | +-------------------+ +-------------------+             |
+|                  |              [Previous] Page 1 [Next]                  |
++------------------+-------------------------------------------------------+
+```
+
+### Project Detail (`/projects/:id`)
+```
++------------------+-------------------------------------------------------+
+| TF TaskFlow      | Projects / Project name                               |
++------------------+-------------------------------------------------------+
+| Navigation       | Project status / description             [Edit] [Delete]|
+|                  | Progress: [==================------] 65%              |
+|                  | Tasks                              [+ New task]       |
+|                  | Task | Assignee | Priority | Due date | Status         |
+|                  | ...                                                 |
+|                  | Members                            [Add member v]    |
++------------------+-------------------------------------------------------+
+```
+
+### Team & Roles (`/team`)
+```
++------------------+-------------------------------------------------------+
+| TF TaskFlow      | Team & Roles                     [Create account]    |
++------------------+-------------------------------------------------------+
+| Navigation       | Member        | Email          | Role       | Actions |
+|                  | Name          | email          | [Manager v]| Remove  |
+|                  | Name          | email          | [Member v] | Remove  |
+|                  | Name          | email          | [Admin v]  |         |
++------------------+-------------------------------------------------------+
 ```

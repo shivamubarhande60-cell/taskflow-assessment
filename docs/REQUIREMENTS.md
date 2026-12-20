@@ -13,7 +13,7 @@
 ## 2. Functional Requirements
 
 1. **Authentication & Session Management**
-   - Users can register (defaulting to `member` role) and log in with email and password.
+   - Users can register and log in with email and password. Registration defaults to `member`; `manager` and `admin` self-registration require matching invitation codes configured in the backend environment.
    - Protected routes redirect unauthenticated users to `/login`.
    - JWT tokens are verified on every protected API request.
 2. **Role-Based Dashboard**
@@ -30,13 +30,13 @@
    - Update task status inline (Assignee, Manager, or Admin).
 5. **Team & Role Administration**
    - View workspace team directory.
-   - Promote or demote user roles, and remove unused accounts (Admin only, with safeguards against demoting the last Admin or deleting yourself).
+   - Create accounts with a selected role, promote or demote user roles, and remove unused accounts (Admin only, with safeguards against demoting the last Admin or deleting yourself).
 
 ---
 
 ## 3. Non-Functional Requirements
 
-- **Security**: Passwords hashed with `bcryptjs`; secrets stored in `.env` (excluded from Git); parameterized SQL queries to prevent SQL injection; strict server-side RBAC enforcement; failed-login rate limiting; basic security headers.
+- **Security**: Passwords hashed with `bcryptjs`; secrets and role invitation codes stored in `.env` (excluded from Git); parameterized SQL queries to prevent SQL injection; strict server-side RBAC enforcement; failed-login rate limiting; basic security headers.
 - **Validation & Error Handling**: Client-side form validation plus server-side validation returning meaningful HTTP status codes (`400`, `401`, `403`, `404`, `409`).
 - **Responsiveness**: Usable across desktop (`> 860px`), tablet, and mobile (`375px+`) viewports with a collapsible navigation drawer.
 - **Maintainability**: Modular Express routes, isolated SQLite connection/migration/seed scripts, and reusable React UI components.

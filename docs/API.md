@@ -8,11 +8,12 @@ All protected routes require `Authorization: Bearer <token>`.
 - `GET /health` — Returns `{ status: "ok", timestamp }`.
 
 ## Authentication (`/auth`)
-- `POST /auth/register` — Register a new user (`name`, `email`, `password`). Always assigns `member` role. Returns `201` with `{ token, user }`.
+- `POST /auth/register` — Register a user (`name`, `email`, `password`, optional `role` and `inviteCode`). `member` is the default; `manager` and `admin` require the matching `MANAGER_SIGNUP_CODE` or `ADMIN_SIGNUP_CODE` configured in the backend environment. Returns `201` with `{ token, user }`; elevated registration without a valid configured code returns `403`.
 - `POST /auth/login` — Authenticate with `email` and `password`. Returns `200` with `{ token, user }`. After `LOGIN_MAX_ATTEMPTS` failed attempts from one IP in 15 minutes it returns `429` with a `Retry-After` header.
 - `GET /auth/me` *(Protected)* — Returns `{ user }` for the current token.
 
 ## Users (`/users`)
+- `POST /users` *(Admin only)* — Create an account with `name`, `email`, `password`, and `role` (`admin`, `manager`, or `member`). Returns `201` with `{ user }`; the user can sign in with the supplied credentials.
 - `GET /users` *(Protected)* — List workspace users (`id`, `name`, `email`, `role`, `created_at`).
 - `GET /users/:id` *(Protected)* — Get one user.
 - `PATCH /users/me` *(Protected)* — Change your own display name (`{ name }`).

@@ -34,8 +34,10 @@ Both files run against an in-memory SQLite database seeded with the demo data.
 | 15 | Update own name; admin deletes users | `200`; blank name `400`; non-admin `403`; user who owns projects `409`; self `400`; unused user `204` | Pass |
 | 16 | Unknown API route | JSON `404` | Pass |
 | 17 | Repeated failed logins | `401` until the limit, then `429` with `Retry-After` | Pass |
+| 18 | Admin creates a user with a selected role; manager attempts the same | Admin gets `201` with the selected role; manager gets `403` | Pass |
+| 19 | Self-register as Manager/Admin with missing, wrong, or matching invitation code | Missing/wrong code gets `403`; matching role-specific code gets `201` with that role | Pass |
 
-**Latest run:** 17 passed, 0 failed.
+**Latest run:** 19 passed, 0 failed.
 
 ## 2. Manual / browser checks (production build, Chrome)
 

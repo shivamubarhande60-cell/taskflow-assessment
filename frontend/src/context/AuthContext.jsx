@@ -44,10 +44,10 @@ export function AuthProvider({ children }) {
     return res.user;
   }
 
-  async function register(name, email, password) {
+  async function register(name, email, password, role, inviteCode) {
     const res = await apiRequest('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, email, password, role, inviteCode }),
     });
     setStoredToken(res.token);
     setUser(res.user);
